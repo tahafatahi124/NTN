@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>NTN Social</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#000;--panel:#101010;--line:#282828;--muted:#999;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:14px Arial,Tahoma,sans-serif}
+button,input,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:wait}
+.hidden{display:none!important}header{height:54px;position:sticky;top:0;z-index:10;background:#000;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 14px}
+.logo{font-size:25px;font-weight:900;letter-spacing:2px}.muted,.small{color:var(--muted)}.small{font-size:12px}
+main{max-width:600px;margin:auto;padding-bottom:75px}.page{min-height:70vh}.card{padding:13px;border-bottom:1px solid var(--line)}
+input,textarea{width:100%;background:#151515;color:white;border:1px solid #333;border-radius:9px;padding:12px;margin:6px 0;outline:none}textarea{min-height:85px;resize:vertical}
+.btn{background:#fff;color:#000;border:0;border-radius:8px;padding:10px 15px;font-weight:bold}.btn2{background:#191919;color:#fff;border:1px solid #383838}.wide{width:100%;margin-top:8px}
+.auth{max-width:390px;margin:8vh auto;padding:18px}.auth h1{text-align:center;font-size:38px}
+#status,#postStatus,#profileStatus,#messageStatus{font-size:12px;line-height:1.8;color:#ddd;overflow-wrap:anywhere}
+.nav{position:fixed;bottom:0;left:0;right:0;height:58px;background:#050505;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+.nav button{background:none;border:0;color:#fff;font-size:21px;min-width:42px}.nav button.active{font-weight:bold}
+.storybar{display:flex;gap:14px;overflow:auto;padding:12px;border-bottom:1px solid var(--line)}
+.story{min-width:58px;text-align:center;font-size:11px}.story img{width:52px;height:52px;border-radius:50%;border:2px solid #fff;padding:2px;object-fit:cover;background:#222}
+.post{padding:13px 12px;border-bottom:1px solid var(--line)}.posthead{display:flex;align-items:center;gap:9px}
+.avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#292929}.postname{font-weight:bold}
+.verified{display:inline-flex;width:15px;height:15px;border-radius:50%;background:#1688ff;color:#fff;align-items:center;justify-content:center;font-size:10px;margin-right:4px}
+.morebtn{margin-right:auto;background:none;border:0;color:#fff;font-size:25px;line-height:1;padding:2px 8px}
+.sheetback{position:fixed;inset:0;background:#000a;z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:min(600px,100%);background:#171717;border-radius:16px 16px 0 0;padding:16px 18px max(20px,env(safe-area-inset-bottom))}
+.sheet button{display:block;width:100%;text-align:right;padding:14px;background:none;border:0;border-bottom:1px solid #333;color:#fff}
+.viewer{position:fixed;inset:0;background:#000;z-index:55;overflow:auto;padding:15px}
+.viewerclose{position:sticky;top:0;float:left;background:#222;color:#fff;border:0;border-radius:8px;padding:8px 13px}
+.posttext{white-space:pre-wrap;line-height:1.8;margin:10px 0}.postimg{display:block;width:100%;max-height:560px;object-fit:contain;background:#080808;margin-top:9px;border-radius:3px}
+.actions{display:flex;align-items:center;gap:19px;margin-top:9px}.actions button{border:0;background:none;color:#fff;font-size:21px;padding:3px}.actions .liked{color:#ff365d}
+.profiletop{display:flex;align-items:center;gap:18px;padding:18px 13px}.profilephoto{width:76px;height:76px;border-radius:50%;object-fit:cover;background:#292929}
+.stats{display:flex;flex:1;justify-content:space-around;text-align:center}.stats b{display:block;font-size:17px}
+.tabs{display:flex;gap:7px;padding:9px 12px;overflow:auto}.tabs button{white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}.grid img{width:100%;aspect-ratio:1;object-fit:cover;background:#171717}
+#preview img{width:100%;max-height:300px;object-fit:contain;margin-top:8px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.menu button{display:block;width:100%;padding:14px 3px;text-align:right;background:none;border:0;border-bottom:1px solid var(--line);color:#fff}
+#toast{position:fixed;bottom:70px;left:12px;right:12px;background:#eee;color:#000;padding:12px;border-radius:9px;text-align:center;display:none;z-index:50}
+</style>
+</head>
+<body>
+<header><div class="logo">NTN</div><div class="small" id="headerLabel">Social Network</div><button id="headerLogout" class="btn btn2 hidden" onclick="logout()">خروج</button></header>
+
+<section id="auth" class="auth">
+ <h1 class="logo">NTN</h1><div class="card">
+  <h3 id="authTitle">ورود به حساب</h3>
+  <div id="signupFields" class="hidden"><input id="fullName" placeholder="نام کامل"><input id="username" placeholder="نام کاربری انگلیسی"></div>
+  <input id="email" type="email" autocomplete="email" placeholder="ایمیل">
+  <input id="password" type="password" autocomplete="current-password" placeholder="رمز عبور">
+  <button class="btn wide" id="authButton" onclick="submitAuth()">ورود</button>
+  <button class="btn btn2 wide" id="switchButton" onclick="toggleAuth()">ساخت حساب</button>
+  <div id="status"></div>
+ </div>
+</section>
+
+<main id="app" class="hidden">
+ <section id="home" class="page">
+  <div class="storybar"><div class="story"><img id="myStoryAvatar" alt=""><div>استوری من</div></div><div class="story"><img src="https://placehold.co/80x80/222/fff?text=NTN" alt=""><div>NTN</div></div></div>
+  <div id="feed"></div>
+ </section>
+ <section id="explore" class="page hidden">
+  <div class="card"><input id="searchInput" placeholder="جست‌وجوی کاربران..." oninput="searchUsers()"></div>
+  <div id="searchResults"></div><div id="exploreGrid" class="grid"></div>
+ </section>
+ <section id="create" class="page hidden">
+  <div class="card"><h3>ایجاد پست</h3>
+   <label class="btn btn2" for="photoInput">انتخاب عکس از گالری</label>
+   <input id="photoInput" type="file" accept="image/*" hidden onchange="previewPhoto()">
+   <div id="preview"></div>
+   <textarea id="caption" placeholder="کپشن بنویس..."></textarea>
+   <button class="btn wide" id="publishButton" onclick="publishPost()">انتشار پست</button><div id="postStatus"></div>
+  </div>
+ </section>
+ <section id="messages" class="page hidden">
+  <div class="card"><h3>پیام‌ها</h3>
+   <div class="tabs"><button class="btn btn2" onclick="showMessageTab('all')">همه</button><button class="btn btn2" onclick="showMessageTab('private')">شخصی</button><button class="btn btn2" onclick="showMessageTab('groups')">گروه‌ها</button><button class="btn btn2" onclick="showMessageTab('channels')">کانال‌ها</button></div>
+   <div id="messageTabAll"><p class="small">گفت‌وگوهای اخیر</p><div id="messageList"></div></div>
+   <div id="messageTabPrivate" class="hidden"><input id="recipientId" placeholder="شناسه کاربر گیرنده"><textarea id="messageText" placeholder="متن پیام"></textarea><button class="btn" onclick="sendMessage()">ارسال پیام خصوصی</button><div id="messageStatus"></div></div>
+   <div id="messageTabGroups" class="hidden"><h4>گروه‌ها</h4><input id="groupName" placeholder="نام گروه"><button class="btn" onclick="createRoom('group')">ساخت گروه</button><div id="groupsList" class="small">برای فعال‌سازی واقعی گروه‌ها، جدول rooms و room_members لازم است.</div></div>
+   <div id="messageTabChannels" class="hidden"><h4>کانال‌ها</h4><input id="channelName" placeholder="نام کانال"><button class="btn" onclick="createRoom('channel')">ساخت کانال</button><div id="channelsList" class="small">برای فعال‌سازی واقعی کانال‌ها، جدول rooms و room_members لازم است.</div></div>
+  </div>
+ </section>
+ <section id="profile" class="page hidden">
+  <div class="profiletop"><img id="profileAvatar" class="profilephoto" alt=""><div class="stats"><div><b id="postCount">0</b><span class="small">پست</span></div><div><b>—</b><span class="small">دنبال‌کننده</span></div><div><b>—</b><span class="small">دنبال‌شونده</span></div></div></div>
+  <div class="card"><h3 id="profileName"></h3><div id="profileUsername" class="small"></div><p id="profileBio"></p></div>
+  <div class="card"><button class="btn btn2 wide" onclick="toggleProfileEditor()">ویرایش پروفایل</button><div id="profileEditor" class="hidden"><h3>ویرایش پروفایل</h3><input id="editName" placeholder="نام نمایشی"><input id="editUsername" placeholder="نام کاربری"><input id="editBio" placeholder="بیوگرافی"><input id="editAvatar" placeholder="لینک عکس پروفایل"><button class="btn wide" onclick="saveProfile()">ذخیره تغییرات</button><button class="btn btn2 wide" onclick="toggleProfileEditor(false)">لغو</button><div id="profileStatus"></div></div></div>
+  <div class="tabs"><button class="btn btn2" onclick="loadMyPosts()">پست‌ها</button><button class="btn btn2" onclick="showPage('archive')">بایگانی</button><button class="btn btn2" onclick="showPage('settings')">تنظیمات</button></div>
+  <div id="myPosts"></div>
+ </section>
+ <section id="archive" class="page hidden"><div class="card"><h3>بایگانی پست‌ها</h3><p class="small">برای بایگانی دائمی، ستون archived در جدول posts لازم است.</p><div id="archivePosts"></div></div></section>
+ <section id="settings" class="page hidden"><div class="card menu"><h3>تنظیمات حساب</h3><button onclick="logout()">خروج از حساب</button><button onclick="requestDeleteAccount()">درخواست حذف حساب</button><button onclick="showPage('profile')">بازگشت به پروفایل</button><div id="deleteInfo" class="small"></div></div></section>
+</main>
+
+<nav id="nav" class="nav hidden">
+ <button onclick="showPage('home')" aria-label="خانه">⌂</button><button onclick="showPage('explore')" aria-label="اکسپلور">⌕</button><button onclick="showPage('create')" aria-label="ایجاد">＋</button><button onclick="showPage('messages')" aria-label="پیام‌ها">✉</button><button onclick="showPage('profile')" aria-label="پروفایل">◉</button>
+</nav>
+<div id="toast"></div>
+<div id="actionSheet" class="sheetback hidden" onclick="if(event.target===this)closeSheet()"><div class="sheet" id="sheetContent"></div></div>
+<div id="profileViewer" class="viewer hidden"><button class="viewerclose" onclick="closeProfileViewer()">بستن ✕</button><div id="viewerContent" style="clear:both;padding-top:20px"></div></div>
+
+<script>
+"use strict";
+const SUPABASE_URL="https://gfwahftzyzqjdxtutgfd.supabase.co";
+const SUPABASE_KEY="sb_publishable_bQ32Gy1lLBrPAea8kTnIjg_SPNoTfvP";
+let db=null,currentUser=null,currentProfile=null,selectedFile=null,signupMode=false,searchTimer=null;
+const $=id=>document.getElementById(id);
+function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function toast(s){$("toast").textContent=s;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2800);}
+function init(){
+ if(!window.supabase){$("status").textContent="کتابخانه Supabase بارگذاری نشد؛ اینترنت را بررسی کن.";return;}
+ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ db.auth.onAuthStateChange((event,session)=>{
+  if(session?.user){currentUser=session.user;setTimeout(()=>enterApp(),0);}
+  else{currentUser=null;$("auth").classList.remove("hidden");$("app").classList.add("hidden");$("nav").classList.add("hidden");$("headerLogout").classList.add("hidden");}
+ });
+ checkSession();
+}
+async function checkSession(){const {data,error}=await db.auth.getSession();if(error){$("status").textContent=error.message;return;}if(data.session){currentUser=data.session.user;await enterApp();}}
+function toggleAuth(){signupMode=!signupMode;$("signupFields").classList.toggle("hidden",!signupMode);$("authTitle").textContent=signupMode?"ساخت حساب جدید":"ورود به حساب";$("authButton").textContent=signupMode?"ثبت‌نام":"ورود";$("switchButton").textContent=signupMode?"قبلاً حساب دارم":"ساخت حساب";$("status").textContent="";}
+async function submitAuth(){
+ const email=$("email").value.trim(),password=$("password").value;
+ if(!email||!password){$("status").textContent="ایمیل و رمز عبور را وارد کن.";return;}
+ if(password.length<6){$("status").textContent="رمز عبور حداقل ۶ کاراکتر باشد.";return;}
+ $("authButton").disabled=true;$("status").textContent="در حال اتصال...";
+ try{
+  if(signupMode){
+   const full_name=$("fullName").value.trim(),username=$("username").value.trim().toLowerCase();
+   if(!full_name||!username)throw Error("نام و نام کاربری را وارد کن.");
+   const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name,username}}});
+   if(error)throw error;
+   if(data.session){currentUser=data.user;await enterApp();}else $("status").textContent="حساب ساخته شد؛ ایمیل را برای تأیید بررسی کن.";
+  }else{
+   const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;currentUser=data.user;await enterApp();
+  }
+ }catch(e){$("status").textContent="خطا: "+e.message;}
+ finally{$("authButton").disabled=false;}
+}
+async function logout(){const {error}=await db.auth.signOut();if(error)toast(error.message);}
+async function enterApp(){
+ $("auth").classList.add("hidden");$("app").classList.remove("hidden");$("nav").classList.remove("hidden");$("headerLogout").classList.remove("hidden");$("headerLabel").textContent="NTN";
+ await loadProfile();await loadFeed();showPage("home");
+}
+async function loadProfile(){
+ const {data,error}=await db.from("profiles").select("*").eq("id",currentUser.id).maybeSingle();
+ if(error){toast("پروفایل: "+error.message);return;}
+ currentProfile=data;
+ if(!data){
+  const meta=currentUser.user_metadata||{};
+  const {data:created,error:insertError}=await db.from("profiles").insert({id:currentUser.id,username:meta.username||"user_"+currentUser.id.slice(0,8),full_name:meta.full_name||"کاربر جدید"}).select().single();
+  if(insertError){toast("ساخت پروفایل: "+insertError.message);return;}currentProfile=created;
+ }
+ renderProfile();
+}
+function toggleProfileEditor(force){
+ const el=$("profileEditor");if(!el)return;
+ const open=typeof force==="boolean"?force:el.classList.contains("hidden");
+ el.classList.toggle("hidden",!open);
+}
+function closeSheet(){$("actionSheet").classList.add("hidden");}
+function showSheet(html){$("sheetContent").innerHTML=html;$("actionSheet").classList.remove("hidden");}
+async function postMenu(postId,ownerId){
+ if(ownerId!==currentUser.id){showSheet('<button onclick="sharePost(\''+safe(postId)+'\');closeSheet()">اشتراک‌گذاری پست</button><button onclick="closeSheet()">انصراف</button>');return;}
+ showSheet('<button onclick="archivePost(\''+safe(postId)+'\');closeSheet()">انتقال به بایگانی</button><button onclick="deletePost(\''+safe(postId)+'\');closeSheet()">حذف پست</button><button onclick="closeSheet()">انصراف</button>');
+}
+async function openUserProfile(userId){
+ if(userId===currentUser.id){showPage("profile");return;}
+ const {data:person,error}=await db.from("profiles").select("*").eq("id",userId).maybeSingle();
+ if(error||!person){toast(error?.message||"پروفایل پیدا نشد");return;}
+ const verified=person.is_verified===true||person.verified===true;
+ const {data:posts}=await db.from("posts").select("*").eq("user_id",userId).order("created_at",{ascending:false}).limit(30);
+ const images=(posts||[]).filter(p=>p.image_url||p.media_url);
+ $("viewerContent").innerHTML='<div class="profiletop"><img class="profilephoto" src="'+safe(person.avatar_url||"")+'"><div><h3>'+safe(person.full_name||"کاربر")+(verified?'<span class="verified">✓</span>':"")+'</h3><div class="small">@'+safe(person.username||"")+'</div></div></div><div class="card">'+safe(person.bio||"")+'</div><div class="grid">'+images.map(p=>'<img src="'+safe(p.image_url||p.media_url)+'" onclick="closeProfileViewer();openPost(\''+safe(p.id)+'\')">').join("")+'</div>';
+ $("profileViewer").classList.remove("hidden");
+}
+function closeProfileViewer(){$("profileViewer").classList.add("hidden");}
+function showMessageTab(which){
+ ["All","Private","Groups","Channels"].forEach(x=>$("messageTab"+x).classList.add("hidden"));
+ $("messageTab"+({all:"All",private:"Private",groups:"Groups",channels:"Channels"}[which])).classList.remove("hidden");
+}
+async function createRoom(kind){
+ const name=$(kind==="group"?"groupName":"channelName").value.trim();
+ if(!name){toast("نام را وارد کن.");return;}
+ toast("ظاهر ساخت "+(kind==="group"?"گروه":"کانال")+" آماده است؛ برای ذخیره واقعی باید جدول rooms و room_members ساخته شود.");
+}
+function renderProfile(){
+ if(!currentProfile)return;
+ const verified=currentProfile.is_verified===true||currentProfile.verified===true;
+ $("profileName").innerHTML=safe(currentProfile.full_name||"کاربر")+(verified?'<span class="verified">✓</span>':"");
+ $("profileUsername").textContent="@"+(currentProfile.username||"");
+ $("profileBio").textContent=currentProfile.bio||"";
+ $("profileAvatar").src=currentProfile.avatar_url||"";
+ $("myStoryAvatar").src=currentProfile.avatar_url||"";
+ $("editName").value=currentProfile.full_name||"";$("editUsername").value=currentProfile.username||"";$("editBio").value=currentProfile.bio||"";$("editAvatar").value=currentProfile.avatar_url||"";toggleProfileEditor(false);
+}
+async function saveProfile(){
+ const username=$("editUsername").value.trim().toLowerCase();if(!username){toast("نام کاربری را وارد کن.");return;}
+ const {data,error}=await db.from("profiles").update({full_name:$("editName").value.trim(),username,bio:$("editBio").value.trim(),avatar_url:$("editAvatar").value.trim()}).eq("id",currentUser.id).select().single();
+ if(error){$("profileStatus").textContent=error.message;return;}currentProfile=data;renderProfile();toast("پروفایل ذخیره شد.");
+}
+function showPage(name){
+ document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));$(name).classList.remove("hidden");
+ document.querySelectorAll(".nav button").forEach(x=>x.classList.remove("active"));
+ if(name==="home")loadFeed();if(name==="explore")loadExplore();if(name==="profile")loadMyPosts();if(name==="archive")loadArchive();
+ window.scrollTo(0,0);
+}
+function previewPhoto(){
+ const f=$("photoInput").files?.[0];selectedFile=f||null;$("preview").innerHTML="";
+ if(!f)return;if(!f.type.startsWith("image/")){toast("فقط فایل عکس انتخاب کن.");selectedFile=null;return;}
+ if(f.size>10*1024*1024){toast("حداکثر حجم عکس ۱۰ مگابایت است.");selectedFile=null;$("photoInput").value="";return;}
+ const img=document.createElement("img");img.src=URL.createObjectURL(f);$("preview").appendChild(img);
+}
+async function publishPost(){
+ const content=$("caption").value.trim();if(!content&&!selectedFile){toast("متن یا عکس انتخاب کن.");return;}
+ $("publishButton").disabled=true;$("postStatus").textContent="در حال انتشار...";
+ try{
+  let image_url=null;
+  if(selectedFile){
+   const ext=(selectedFile.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"");
+   const path=currentUser.id+"/"+Date.now()+"."+ext;
+   const {error:uploadError}=await db.storage.from("posts-media").upload(path,selectedFile,{contentType:selectedFile.type,upsert:false});
+   if(uploadError)throw uploadError;
+   image_url=db.storage.from("posts-media").getPublicUrl(path).data.publicUrl;
+  }
+  const {error}=await db.from("posts").insert({user_id:currentUser.id,content,image_url});
+  if(error)throw error;
+  $("caption").value="";$("photoInput").value="";$("preview").innerHTML="";selectedFile=null;$("postStatus").textContent="پست منتشر شد.";toast("پست منتشر شد.");showPage("home");
+ }catch(e){$("postStatus").textContent="خطا: "+e.message;}
+ finally{$("publishButton").disabled=false;}
+}
+async function profileMap(ids){
+ const map={};if(!ids.length)return map;
+ const {data,error}=await db.from("profiles").select("id,username,full_name,avatar_url,is_verified,verified").in("id",ids);
+ if(!error)(data||[]).forEach(p=>map[p.id]=p);return map;
+}
+async function renderPosts(posts,container,archived=false){
+ if(!posts.length){container.innerHTML='<div class="card small">موردی برای نمایش وجود ندارد.</div>';return;}
+ const users=await profileMap([...new Set(posts.map(p=>p.user_id).filter(Boolean))]);
+ container.innerHTML=posts.map(p=>{
+  const u=users[p.user_id]||{},verified=u.is_verified===true||u.verified===true;
+  const image=p.image_url||p.media_url||"";
+  const owner=p.user_id===currentUser.id;
+  return `<article class="post" id="post-${safe(p.id)}">
+   <div class="posthead"><img class="avatar" src="${safe(u.avatar_url||"")}" alt="" onclick="openUserProfile('${safe(p.user_id)}')"><div onclick="openUserProfile('${safe(p.user_id)}')" style="cursor:pointer"><div class="postname">${safe(u.username||u.full_name||"کاربر")}${verified?'<span class="verified">✓</span>':""}</div><div class="small">NTN</div></div><button class="morebtn" onclick="postMenu('${safe(p.id)}','${safe(p.user_id)}')" aria-label="گزینه‌های پست">⋯</button></div>
+   ${p.content?`<div class="posttext">${safe(p.content)}</div>`:""}
+   ${image?`<img class="postimg" src="${safe(image)}" loading="lazy" alt="تصویر پست">`:""}
+   <div class="actions"><button aria-label="لایک" onclick="likePost('${safe(p.id)}',this)">♡</button><button aria-label="نظر" onclick="commentPost('${safe(p.id)}')">○</button><button aria-label="اشتراک‌گذاری" onclick="sharePost('${safe(p.id)}')">↗</button></div>
+   ${owner?`<div class="row"><button class="btn btn2" onclick="${archived?"restorePost":"archivePost"}('${safe(p.id)}')">${archived?"بازگردانی":"بایگانی پست"}</button><button class="btn btn2" onclick="deletePost('${safe(p.id)}')">حذف پست</button></div>`:""}
+  </article>`;
+ }).join("");
+}
+async function loadFeed(){const box=$("feed");box.innerHTML='<div class="card small">در حال دریافت پست‌ها...</div>';const {data,error}=await db.from("posts").select("*").order("created_at",{ascending:false}).limit(60);if(error){box.textContent="خطا: "+error.message;return;}await renderPosts(data||[],box);}
+async function loadExplore(){
+ const {data,error}=await db.from("posts").select("*").order("created_at",{ascending:false}).limit(60);
+ if(error){$("exploreGrid").textContent=error.message;return;}
+ const posts=data||[];const images=posts.filter(p=>p.image_url||p.media_url);
+ $("exploreGrid").innerHTML=images.map(p=>`<img src="${safe(p.image_url||p.media_url)}" loading="lazy" onclick="openPost('${safe(p.id)}')" alt="پست">`).join("");
+}
+async function loadMyPosts(){
+ const {data,error}=await db.from("posts").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false});
+ if(error){$("myPosts").textContent=error.message;return;}
+ $("postCount").textContent=(data||[]).length;await renderPosts(data||[],$("myPosts"));
+}
+async function archivePost(id){
+ const {error}=await db.from("posts").update({archived:true}).eq("id",id).eq("user_id",currentUser.id);
+ if(error){toast("بایگانی نیازمند ستون archived در posts است: "+error.message);return;}
+ toast("به بایگانی منتقل شد.");loadMyPosts();
+}
+async function loadArchive(){
+ const {data,error}=await db.from("posts").select("*").eq("user_id",currentUser.id).eq("archived",true).order("created_at",{ascending:false});
+ if(error){$("archivePosts").textContent="برای بایگانی باید ستون archived از نوع boolean به جدول posts اضافه شود. "+error.message;return;}
+ await renderPosts(data||[],$("archivePosts"),true);
+}
+async function restorePost(id){
+ const {error}=await db.from("posts").update({archived:false}).eq("id",id).eq("user_id",currentUser.id);
+ if(error){toast(error.message);return;}toast("پست بازگردانده شد.");loadArchive();
+}
+async function deletePost(id){
+ if(!confirm("این پست حذف شود؟"))return;
+ const {error}=await db.from("posts").delete().eq("id",id).eq("user_id",currentUser.id);
+ if(error){toast(error.message);return;}toast("پست حذف شد.");loadMyPosts();loadFeed();
+}
+async function likePost(id,button){
+ const {data,error}=await db.from("likes").select("id").eq("post_id",id).eq("user_id",currentUser.id).maybeSingle();
+ if(error){toast(error.message);return;}
+ if(data){const r=await db.from("likes").delete().eq("id",data.id);if(r.error){toast(r.error.message);return;}button.classList.remove("liked");button.textContent="♡";}
+ else{const r=await db.from("likes").insert({post_id:id,user_id:currentUser.id});if(r.error){toast(r.error.message);return;}button.classList.add("liked");button.textContent="♥";}
+}
+async function commentPost(id){
+ const content=prompt("متن نظر را بنویس:");if(!content?.trim())return;
+ const {error}=await db.from("comments").insert({post_id:id,user_id:currentUser.id,content:content.trim()});
+ toast(error?"خطا: "+error.message:"نظر ثبت شد.");
+}
+async function sharePost(id){
+ const url=location.href.split("#")[0]+"#post-"+id;
+ try{if(navigator.share)await navigator.share({title:"NTN",text:"این پست را در NTN ببین",url});else{await navigator.clipboard.writeText(url);toast("لینک کپی شد.");}}catch(e){if(e.name!=="AbortError")toast("اشتراک‌گذاری انجام نشد.");}
+}
+function openPost(id){showPage("home");setTimeout(()=>document.getElementById("post-"+CSS.escape(id))?.scrollIntoView(),150);}
+function searchUsers(){clearTimeout(searchTimer);searchTimer=setTimeout(runSearch,350);}
+async function runSearch(){
+ const q=$("searchInput").value.trim();if(!q){$("searchResults").innerHTML="";return;}
+ const {data,error}=await db.from("profiles").select("id,username,full_name,avatar_url,is_verified").ilike("username","%"+q+"%").limit(20);
+ if(error){$("searchResults").textContent=error.message;return;}
+ $("searchResults").innerHTML=(data||[]).map(p=>`<div class="card posthead"><img class="avatar" src="${safe(p.avatar_url||"")}"><div><b>${safe(p.full_name||"کاربر")}</b><div class="small">@${safe(p.username||"")}</div></div></div>`).join("")||"کاربری پیدا نشد.";
+}
+async function sendMessage(){
+ $("messageStatus").textContent="برای ارسال پیام باید نام ستون‌های جدول messages مشخص شود. این نسخه عمداً پیام را با ساختار حدسی ذخیره نمی‌کند.";
+}
+async function requestDeleteAccount(){
+ $("deleteInfo").textContent="حذف حساب باید با تابع امن سمت سرور (Edge Function) انجام شود. برای جلوگیری از حذف ناقص یا ناامن، این دکمه فعلاً حساب را حذف نمی‌کند.";
+}
+init();
+</script>
+</body>
+</html>
